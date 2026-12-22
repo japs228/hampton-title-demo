@@ -82,10 +82,13 @@ if (cfg.url && cfg.key) {
       unpay: async id => { await run(sb.rpc('unpay_bill', { p_id: id })); await again('txns', 'bills'); },
       finish: async (id, w) => { await run(sb.rpc('recon_finish', { p_id: id, p_account: w.acct, p_date: w.date, p_bal: w.bal, p_txns: [...w.sel] })); await again('txns', 'accounts', 'recons'); },
       undo: async id => { await run(sb.rpc('recon_undo', { p_id: id })); await again('txns', 'accounts', 'recons'); },
+      approve: async id => { await run(sb.rpc('recon_approve', { p_id: id })); await again('recons'); },
       close: async d => { await run(sb.rpc('close_books', { p_date: d })); await again('settings'); },
       reopen: async d => { await run(sb.rpc('reopen_books', { p_date: d })); await again('settings'); }
     },
     office: {
+      exported: async what => { await run(sb.rpc('log_export', { p_what: what })); await again('audit'); },
+      history: async (a, z) => { const out = []; for (let i = 0; ; i += 1000) { const L = await run(sb.from('history').select('*').gte('at', a).lt('at', z + 'T23:59:59').order('n').range(i, i + 999)); out.push(...L); if (L.length < 1000) return out; } },
       real: async p => { await run(sb.rpc('start_real_data', { p_phrase: p })); await again('settings'); },
       wipe: async p => { const L = await run(sb.rpc('wipe_office', { p_phrase: p })); let gone = 0;
         for (let i = 0; i < L.length; i += 100) gone += (await run(sb.storage.from('documents').remove(L.slice(i, i + 100)))).length;
@@ -98,7 +101,7 @@ if (cfg.url && cfg.key) {
     async delete(path) { const d = await run(sb.storage.from('documents').remove([path])); if (!d.length) throw Error('Your role does not allow that.'); },
     async open(path, name) { const tab = window.open('', '_blank'); try { const d = await run(sb.storage.from('documents').createSignedUrl(path, 60, { download: /\.(pdf|png|jpe?g|webp)$/i.test(path) ? false : name })); if (tab) { tab.opener = null; tab.location = d.signedUrl; } else location.href = d.signedUrl; } catch (e) { tab?.close(); throw e; } }
   };
-  const downloads = { async save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
+  const downloads = { async save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/csv;charset=utf-8' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
 
   /* ---------- live updates ---------- */
   function listen() {
