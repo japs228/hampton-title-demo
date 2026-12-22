@@ -101,6 +101,14 @@ input,select,textarea,.fields label>:last-child{font-size:16px;min-height:46px}i
 /* quiet menus: thin gray icons, one accent for the page you are on */
 @media(min-width:1000px){#nav a:hover{color:var(--ink)}#nav a[aria-current]{background:light-dark(#eef3ff,#1a2340);color:light-dark(#1d4ed8,#a9c2ff)}#nav a[aria-current] svg{color:inherit}.count{background:light-dark(#ececf0,#2f2f35);color:var(--ink);font-weight:600}}
 @media(max-width:999px){#nav{background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}#nav a{font-size:11px;font-weight:500;gap:3px;padding:7px 0 5px}#nav svg{width:23px;height:23px;stroke-width:1.6}#nav a[aria-current]{color:light-dark(#1d4ed8,#a9c2ff);font-weight:600}#nav a[aria-current] svg{color:inherit;stroke-width:1.9}#nav a[href="#more"] svg{stroke-width:3}}
+/* compact boxes and rows that open */
+.kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.kpis .stat{padding:11px 14px;gap:0;border-radius:12px}.kpis .stat b{font-size:19px;line-height:1.35}.kpis .stat .small{font-size:12px;line-height:1.35}.stat b.soon{font-weight:600}
+.dseg{display:flex;align-items:center;gap:16px;margin-bottom:12px}.dseg .seg{margin:0;flex:1}
+.folds{overflow:hidden}.fold+.fold{border-top:1px solid var(--line)}.foldh{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 16px;text-align:start}.foldh:hover{background:light-dark(#fafafb,#242427)}.foldh b{font-weight:500}.foldh .tag{min-width:62px;text-align:center}.fold.on>.foldh b{font-weight:600}
+.chev{width:8px;height:8px;border-right:1.8px solid var(--mute);border-bottom:1.8px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;flex:none}.fold.on .chev{transform:rotate(45deg)}
+.foldb{padding:0 16px 12px 36px}.foldb .left{margin:4px 0 6px;border:0;padding:0}.foldacts{display:flex;gap:16px;white-space:nowrap}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:999px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpis .stat{padding:10px 12px}.kpis .stat b{font-size:18px}.dseg{display:block}.dseg p{margin:7px 4px 0}.foldh{min-height:50px;padding:6px 14px;gap:10px}.foldb{padding:0 14px 12px 32px}}
 </style></head>
 <body>
 <div class="top"><img class="dk" src="logo-dark.png" alt="Hampton Title" width="847" height="183"><img class="lt" src="logo.png" alt="Hampton Title" width="847" height="183"><span id="mode"></span></div>
