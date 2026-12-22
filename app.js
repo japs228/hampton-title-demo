@@ -298,7 +298,7 @@ function alerts() {
 }
 
 /* ---------- view pieces ---------- */
-const ui = { q: '', fstage: 'open', cq: '', cl: 'leads', portal: '', side: 'buyer', range: 'year', more: false, step: '', pq: '', bills: 'open', rec: null, bank: null, aud: 'year', audOpen: -1, as: '', deal: 'all' };
+const ui = { q: '', fstage: 'open', cq: '', cl: 'leads', portal: '', side: 'buyer', range: 'year', more: false, step: '', pq: '', bills: 'open', rec: null, bank: null, aud: 'year', dash: 'month', audOpen: -1, as: '', deal: 'all' };
 const opts = (o, v) => o.map(x => { const [k, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(k)}"${String(k) === String(v ?? '') ? ' selected' : ''}>${esc(l)}</option>`; }).join('');
 const btn = (act, label, cls = 'pill', extra = '') => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${esc(label)}</button>`;
 const page = (title, { sub = '', back = '', act = '' } = {}) => (back ? `<button type="button" class="back" data-act="go" data-to="${esc(back[0])}">&lsaquo; ${esc(back[1])}</button>` : '') + `<div class="head"><div><h1>${esc(title)}</h1>${sub ? `<p class="mute">${esc(sub)}</p>` : ''}</div>${act}</div>`;
@@ -321,13 +321,7 @@ const V = {};
 
 V.home = () => {
   if (!all('files').length && !all('accounts').length && !all('contacts').length) return page('Welcome') + `<div class="card"><p style="margin-bottom:20px">${LIVE ? 'Add your first bank account and open your first file.' : 'Add your first bank account and file, or look around with sample data that you can remove in one step.'}</p><div class="acts">${btn('new', 'Add a bank account', 'pill go', 'data-col="accounts"')}${btn('new', 'Open a file', 'pill', 'data-col="files"')}${LIVE ? '' : btn('sample', 'Load sample data')}</div></div>`;
-  const m = today().slice(0, 7), F = all('files'), done = F.filter(isDone), open = F.filter(isOpen), goal = setting('goal', 0), n = alerts().length;
-  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const k = iso(d).slice(0, 7); return [d.toLocaleDateString('en-US', { month: 'short' }), sum(done.filter(f => f.closeDate?.startsWith(k)), revenue)]; });
-  const max = Math.max(...months.map(x => x[1]), 1), rev = months[5][1];
-  return page('Home') + (level('reports') ? '' : '<!--') + `<div class="card"><p class="mute">Revenue this month</p><p class="big">${usd0(rev)}</p>${goal ? `<p class="mute">${Math.round(rev / goal * 100)}% of your ${usd0(goal)} goal</p>` : ''}<div class="bars">${months.map(([l, v], i) => `<div class="${i === 5 ? 'now' : ''}" title="${usd0(v)}"><i style="height:${Math.round(v / max * 96)}px"></i>${esc(l)}</div>`).join('')}</div></div>${level('reports') ? '' : '-->'}
-  <div class="two"><div class="card"><b>${open.length}</b><span class="mute">Open files</span></div><div class="card"><b>${done.filter(f => f.closeDate?.startsWith(m)).length}</b><span class="mute">Closed this month</span></div></div>
-  ${n ? `<div class="list"><button type="button" class="li" ${goTo('attention')}><span><b>Needs attention</b></span><span class="count">${n}</span><i aria-hidden="true">&rsaquo;</i></button></div>` : ''}
-  ${label('Next closings')}${list(open.filter(f => f.closeDate).sort(byDate('closeDate')).slice(0, 3).map(fileLi), 'No closing dates are set.')}`;
+  return dashboard();
 };
 V.attention = () => page('Needs attention', { back: ['home', 'Home'] }) + list(alerts().map(alertLi), 'Nothing is waiting on you.');
 
@@ -458,16 +452,65 @@ const bar = (search, right) => `<div class="bar">${search}${right}</div>`;
 const facts = rows => `<dl>${rows.filter(x => x[1]).map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
 const seeRev = () => level('reports') > 0, seeMoney = () => level('money') > 0;
-D.home = () => {
-  if (!all('files').length && !all('accounts').length && !all('contacts').length) return V.home();
-  const m = today().slice(0, 7), F = all('files'), done = F.filter(isDone), open = F.filter(isOpen), goal = setting('goal', 0), al = alerts();
-  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const k = iso(d).slice(0, 7); return [d.toLocaleDateString('en-US', { month: 'short' }), sum(done.filter(f => f.closeDate?.startsWith(k)), revenue)]; });
-  const max = Math.max(...months.map(x => x[1]), 1), rev = months[5][1], st = (v, l, to) => `<button type="button" class="card stat" ${goTo(to)}><span class="mute">${esc(l)}</span><b>${esc(v)}</b></button>`;
-  return page('Home', { sub: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), act: btn('new', 'New file', 'pill go', 'data-col="files"') }) +
-    `<div class="g-home${seeRev() ? '' : ' solo'}">${seeRev() ? '' : '<!--'}<div class="card"><p class="mute">Revenue this month</p><p class="big">${usd0(rev)}</p>${goal ? `<p class="mute">${Math.round(rev / goal * 100)}% of your ${usd0(goal)} goal</p>` : ''}<div class="bars">${months.map(([l, v], i) => `<div class="${i === 5 ? 'now' : ''}">${v ? usd0(v) : ''}<i style="height:${Math.round(v / max * 130)}px"></i>${esc(l)}</div>`).join('')}</div></div>${seeRev() ? '' : '-->'}
-    <div class="stats">${st(open.length, 'Open files', 'closings')}${st(done.filter(f => f.closeDate?.startsWith(m)).length, 'Closed this month', seeRev() ? 'report-revenue' : 'closings')}${st(usd0(sum(all('accounts').filter(a => a.kind === 'Escrow'), a => book(a))), 'Held in escrow', seeRev() && seeMoney() ? 'report-escrow' : 'accounting')}</div></div>
-    <div class="g-2"><div>${label('Next closings', btn('go', 'See all', 'link', 'data-to="closings"'))}${list(open.filter(f => f.closeDate).sort(byDate('closeDate')).slice(0, 4).map(fileLi), 'No closing dates are set.')}</div><div>${label('Needs attention', al.length > 4 ? btn('go', `See all ${al.length}`, 'link', 'data-to="attention"') : '')}${list(al.slice(0, 4).map(alertLi), 'Nothing is waiting on you.')}</div></div>`;
-};
+/* ---------- Home: how the business is doing, and what is next ---------- */
+const DASH = [['week', 'This week'], ['month', 'This month'], ['quarter', 'This quarter'], ['year', 'Year to date']];
+const addMonths = (d, n) => { const x = parse(d), k = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); x.setDate(Math.min(k, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return iso(x); };
+/* [start, today, the same stretch of the period before, what to call it] */
+function dashRange() {
+  const t = today(), q = t.slice(0, 5) + pad2(Math.floor((+t.slice(5, 7) - 1) / 3) * 3 + 1) + '-01', k = ui.dash;
+  const a = k === 'week' ? monday() : k === 'quarter' ? q : k === 'year' ? t.slice(0, 4) + '-01-01' : t.slice(0, 8) + '01', sh = d => k === 'week' ? plusDays(d, -7) : addMonths(d, k === 'quarter' ? -3 : k === 'year' ? -12 : -1);
+  return { a, t, pa: sh(a), pt: sh(t), was: { week: 'this point last week', month: 'this point last month', quarter: 'this point last quarter', year: 'this point last year' }[k] };
+}
+/* revenue bars that match the chosen period */
+function dashBars() {
+  const t = today(), k = ui.dash, done = all('files').filter(isDone), B = [], add = (l, a, b) => B.push([l, sum(done.filter(f => f.closeDate >= a && f.closeDate <= b), revenue)]);
+  if (k === 'week') for (let i = 5; i >= 0; i--) { const a = plusDays(monday(), -7 * i); add(short(a), a, plusDays(a, 6)); }
+  else if (k === 'quarter') for (let i = 3; i >= 0; i--) { const a = addMonths(dashRange().a, -3 * i), n = Math.floor((+a.slice(5, 7) - 1) / 3) + 1; add(`Q${n} ${a.slice(2, 4)}`, a, plusDays(addMonths(a, 3), -1)); }
+  else { const n = k === 'year' ? +t.slice(5, 7) - 1 : 5; for (let i = n; i >= 0; i--) { const a = addMonths(t.slice(0, 8) + '01', -i); add(parse(a).toLocaleDateString('en-US', { month: 'short' }), a, plusDays(addMonths(a, 1), -1)); } }
+  return B;
+}
+/* what is left on one file, most serious first: [color, what, where] */
+function leftOn(f) {
+  const t = today(), o = [], at = x => `file-${f.id}-${x}`, money_ = level('money');
+  for (const q of openReqs(f.id).sort(byDate('due'))) o.push([q.due && q.due < t ? 'stop' : 'warn', q.text + (q.due ? `, due ${short(q.due)}` : ''), at('title')]);
+  if (money_ && held(f.id) > 0 && goodRoom(f.id) < held(f.id)) o.push(['stop', 'Deposits are not good funds yet', at('money')]);
+  const c = conds(f.id).filter(x => !x.done && x.phase !== 'post').length; if (c) o.push(['warn', `${c} lender ${c === 1 ? 'instruction' : 'instructions'} to complete`, at('lender')]);
+  const m = ckMiss(f, CK_FUND).length; if (m) o.push(['warn', `${m} compliance ${m === 1 ? 'check' : 'checks'} to answer`, at('checks')]);
+  if (!f.tasks?.wire) o.push(['warn', 'Verify wire instructions by phone', at('checklist')]);
+  if (hasLoan(f) && !f.authNo) o.push(['info', 'Get the lender’s funding authorization', at('lender')]);
+  for (const k of ['commit', 'survey', 'prep', 'review', 'settle', 'schedule', 'signed']) if (!f.tasks?.[k]) o.push(['info', { commit: 'Send the title commitment', survey: 'Receive the survey', prep: 'Prepare closing documents', review: 'Send documents to the client', settle: 'Approve the settlement statement', schedule: 'Confirm the closing time', signed: 'Sign documents' }[k], at('checklist')]);
+  return o.sort((a, b) => ['stop', 'warn', 'info'].indexOf(a[0]) - ['stop', 'warn', 'info'].indexOf(b[0]));
+}
+const upCard = f => { const L = leftOn(f), n = days(today(), f.closeDate), show = L.slice(0, 3); return `<div class="card up"><button type="button" class="uph" ${goTo('file-' + f.id)}><span><b>${esc(f.address.split(',')[0])}</b><span class="small mute">${esc([f.buyer, f.officer].filter(Boolean).join(', '))}</span></span><span class="tag ${n < 0 ? 'stop' : n <= 3 ? 'warn' : 'info'}">${n < 0 ? 'Past due ' + esc(short(f.closeDate)) : esc(short(f.closeDate)) + ', ' + esc(inDays(f.closeDate))}</span></button>${L.length ? `<ul class="left">${show.map(([k, x, to]) => `<li><button type="button" ${goTo(to)}><i class="ldot ${k}"></i><span>${esc(x)}</span></button></li>`).join('')}</ul>${L.length > 3 ? btn('go', `${L.length - 3} more`, 'link small', `data-to="file-${esc(f.id)}"`) : ''}` : '<p class="good small" style="margin-top:8px">Everything is ready.</p>'}</div>`; };
+const kpi = (l, v, sub, to, k = '') => { const [x, c] = Array.isArray(sub) ? sub : [sub || '', 'mute']; return `<button type="button" class="card stat" ${goTo(to)}><span class="mute small">${esc(l)}</span><b class="${k}">${esc(v)}</b><span class="small ${c}">${esc(x)}</span></button>`; };
+const diff = (now, was, r, money_) => { const d = now - was; return !d ? [`Same as ${r.was}`, 'mute'] : [`${money_ ? usd0(Math.abs(d)) : Math.abs(d)} ${d > 0 ? 'more' : money_ ? 'less' : 'fewer'} than ${r.was}`, d > 0 ? 'good' : 'mute']; };
+const agoTag = (n, soon, late) => n === null || n > late ? 'stop' : n > soon ? 'warn' : 'pass';
+const factLi = (to, k, tag, a, b) => `<button type="button" class="li" ${goTo(to)}><span><b>${esc(a)}</b>${b ? `<span class="small mute">${esc(b)}</span>` : ''}</span><span class="tag ${k}">${esc(tag)}</span><i aria-hidden="true">&rsaquo;</i></button>`;
+function dashboard() {
+  const r = dashRange(), t = r.t, F = all('files').filter(f => !f.cancelled), inn = (d, a, b) => d && d >= a && d <= b, open = F.filter(isOpen), al = alerts();
+  const opened = (a, b) => F.filter(f => inn(f.openDate, a, b)).length, closed = (a, b) => F.filter(f => isDone(f) && inn(f.closeDate, a, b)), cN = closed(r.a, t), cW = closed(r.pa, r.pt), rN = sum(cN, revenue), rW = sum(cW, revenue);
+  const soon = open.filter(f => f.closeDate && days(t, f.closeDate) <= 14).sort(byDate('closeDate')), bars = seeRev() ? dashBars() : [], max = Math.max(...bars.map(x => x[1]), 1), goal = setting('goal', 0);
+  const files = [kpi('Files opened', opened(r.a, t), diff(opened(r.a, t), opened(r.pa, r.pt), r), 'closings'), kpi('Files closed', cN.length, diff(cN.length, cW.length, r), seeRev() ? 'report-revenue' : 'closings'), kpi('Open now', open.length, `${soon.length} closing in 14 days`, 'closings'), ...(seeRev() ? [kpi('Revenue', usd0(rN), diff(rN, rW, r, 1), 'report-revenue')] : level('money') ? [kpi('Held in escrow', usd0(sum(all('accounts').filter(a => a.kind === 'Escrow'), a => book(a))), 'All open files', 'accounting')] : [])];
+  /* accounting */
+  const acc = [];
+  for (const a of all('accounts').sort((x, y) => x.kind.localeCompare(y.kind))) { const l = lastRecon(a.id), n = l ? days(l.date, t) : null; if (!l && !a.opening && !raw('txns').some(x => x.account === a.id)) continue; acc.push(factLi('recon-' + a.id, agoTag(n, 35, 75), l ? (n ? `${n} ${n === 1 ? 'day' : 'days'} ago` : 'Today') : 'Never', a.name, l ? `Through ${short(l.date)}, ${usd0(l.bal)}` : `Balance ${usd0(book(a))}`)); }
+  const money_ = []; if (level('books')) { const T = opTx().filter(x => isPL(x.cat) && inn(x.date, r.a, t)), net = sum(T, x => x.amt), B = all('bills').filter(b => !b.txn), late = B.filter(b => b.due < t), wk = B.filter(b => b.due >= t && days(t, b.due) <= 7);
+    money_.push(kpi('Net income', usd0(net), 'Income less expenses', 'report-profit', net < 0 ? 'bad' : ''), kpi('Operating cash', usd0(sum(all('accounts').filter(a => a.kind === 'Operating'), a => book(a))), closedOn() ? `Books closed through ${short(closedOn())}` : 'Books not closed yet', 'books'), kpi('Bills to pay', usd0(sum(B, b => b.amt)), late.length ? [`${late.length} overdue`, 'bad'] : `${wk.length} due in 7 days`, 'bills')); }
+  if (level('money') && seeRev()) money_.push(kpi('Held in escrow', usd0(sum(all('accounts').filter(a => a.kind === 'Escrow'), a => book(a))), `${open.filter(f => held(f.id) > 0).length} open files with money`, 'accounting'));
+  /* compliance */
+  const comp = []; if (canRoute('compliance')) { const D_ = duties(), od = D_.filter(x => x[3]).length, cal = calendar()[0], miss = soon.filter(f => ckMiss(f, CK_FUND).length).length;
+    if (canRoute('audit')) { const A = auditTests(), ok = A.filter(x => !x.bad.length).length, fix = sum(A, x => x.bad.length); comp.push(factLi('audit', fix ? 'warn' : 'pass', `${ok} of ${A.length}`, 'Audit checks ready', fix ? `${fix} ${fix === 1 ? 'item' : 'items'} to fix` : 'Nothing to fix')); }
+    comp.push(factLi('compliance', od ? 'stop' : D_.length ? 'warn' : 'pass', od ? `${od} overdue` : D_.length ? `${D_.length} to do` : 'All done', 'Compliance items', D_[0]?.[0] || 'Nothing is due'));
+    comp.push(factLi('closings', miss ? 'warn' : 'pass', miss ? `${miss} not ready` : 'Ready', 'Checks on closings in 14 days', soon.length ? `${soon.length} coming up` : 'None coming up'));
+    comp.push(factLi('compliance', days(t, cal[0]) <= 30 ? 'warn' : 'info', short(cal[0]), 'Next deadline', cal[1])); }
+  const sec = (h, x, right = '') => label(h, right) + x;
+  return page('Home', { sub: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), act: btn('new', 'New file', 'pill go', 'data-col="files"') }) + `<div class="dseg">${seg('dash', DASH)}</div>` +
+    `<div class="kpis">${files.join('')}</div>${money_.length ? `<div class="kpis k2">${money_.join('')}</div>` : ''}` +
+    `<div class="g-dash"><div>${sec('Upcoming closings: what is left', soon.length ? soon.slice(0, 3).map(upCard).join('') : '<div class="card mute">No closings in the next 14 days.</div>', soon.length > 3 ? btn('go', `See all ${soon.length}`, 'link', 'data-to="closings"') : '')}</div>
+    <div>${sec('Needs attention', list(al.slice(0, 4).map(alertLi), 'Nothing is waiting on you.'), al.length > 4 ? btn('go', `See all ${al.length}`, 'link', 'data-to="attention"') : '')}${acc.length ? sec('Last reconciled', `<div class="list">${acc.join('')}</div>`) : ''}${comp.length ? sec('Compliance and audit', `<div class="list">${comp.join('')}</div>`) : ''}</div></div>` +
+    (seeRev() ? `<div class="card rev"><div class="bar"><p><span class="mute">Revenue on closed files</span></p>${goal && ui.dash === 'month' ? `<p class="small mute">${Math.round(rN / goal * 100)}% of your ${usd0(goal)} goal</p>` : ''}</div><div class="bars">${bars.map(([l, v], i) => `<div class="${i === bars.length - 1 ? 'now' : ''}" title="${esc(l)}: ${usd0(v)}"><span class="bv">${v ? usd0(v) : ''}</span><i style="height:${Math.round(v / max * 96)}px"></i>${esc(l)}</div>`).join('')}</div></div>` : '');
+}
+D.home = () => !all('files').length && !all('accounts').length && !all('contacts').length ? V.home() : dashboard();
 
 D.closings = () => {
   const q = ui.q.toLowerCase(), L = all('files').filter(f => (q || (ui.fstage === 'open' ? isOpen(f) : ui.fstage === 'closed' ? isDone(f) : true)) && (!q || [f.num, f.ext, f.address, f.buyer, f.seller, f.lender, f.officer].join(' ').toLowerCase().includes(q)));
